@@ -1,0 +1,298 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Neon Tic Tac Toe</title>
+  <style>
+    :root{
+      --bg1:#0b0211;
+      --bg2:#2b003a;
+      --accent-x:#74d0ff; /* bright blue */
+      --accent-o:#ff2fa8; /* pink */
+      --panel:#1b0530;
+      --glass: rgba(255,255,255,0.03);
+      --gap:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(255,80,150,0.03), transparent),
+                  linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 100%);
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:20px;
+    }.wrap{
+  width:min(520px,96vw);
+  border-radius:18px;
+  padding:18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  display:flex;flex-direction:column;gap:14px;
+}
+
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+h1{margin:0;font-size:18px;letter-spacing:0.06em}
+
+.board-container{position:relative}
+
+/* start screen overlay */
+.start-screen{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;
+}
+.start-card{
+  width:100%;padding:28px;border-radius:12px;backdrop-filter:blur(6px);
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  display:flex;flex-direction:column;align-items:center;gap:14px;border:1px solid rgba(255,255,255,0.03)
+}
+.btn{
+  appearance:none;border:0;padding:12px 20px;border-radius:10px;font-weight:600;font-size:16px;cursor:pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+.btn-start{
+  background:linear-gradient(90deg,var(--accent-o),#ff7bbf);color:#111;
+  color:white;
+}
+
+.status{font-size:14px;opacity:0.9}
+
+/* game grid */
+.grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);
+  padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.08));
+  border-radius:12px;border:6px solid rgba(255,255,255,0.02);
+}
+.cell{
+  aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.12));
+  touch-action:manipulation;
+  user-select:none; -webkit-user-select:none; -ms-user-select:none;
+  position:relative;overflow:hidden;cursor:pointer;
+}
+.cell.disabled{cursor:default;opacity:0.9}
+
+/* neon X and O styles done with svg for crispness */
+.mark{
+  width:64%;height:64%;display:inline-block;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.7));
+}
+
+/* small screens: bigger marks */
+@media (max-width:420px){
+  .mark{width:74%;height:74%}
+  .btn{padding:14px 18px}
+}
+
+/* glowing highlight when winning line */
+.win{box-shadow:0 0 30px 8px rgba(255,255,255,0.02) inset}
+
+/* footer controls */
+.controls{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.btn-secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 14px;border-radius:9px;color:#fff}
+
+/* message bar */
+.msg{padding:10px 12px;border-radius:10px;background:linear-gradient(90deg, rgba(0,0,0,0.35), rgba(255,255,255,0.02));font-weight:600}
+
+/* subtle grid lines like the screenshot (rounded squares with gap) */
+.grid .cell:before{
+  content:'';position:absolute;inset:6px;border-radius:10px;pointer-events:none;opacity:0.04;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)
+}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Neon Tic Tac Toe</h1>
+      <div class="status" id="status">Tap "Start game" to begin</div>
+    </header><div class="board-container">
+  <div class="start-screen" id="startScreen">
+    <div class="start-card">
+      <div style="font-size:20px;font-weight:700">Start game</div>
+      <div style="font-size:14px;opacity:0.85">Tap the button to begin — X goes first</div>
+      <button class="btn btn-start" id="startBtn">Start game</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid" aria-label="tic tac toe board" role="grid">
+    <!-- 9 cells -->
+    <div class="cell" data-index="0" role="button" aria-label="cell 1"></div>
+    <div class="cell" data-index="1" role="button" aria-label="cell 2"></div>
+    <div class="cell" data-index="2" role="button" aria-label="cell 3"></div>
+    <div class="cell" data-index="3" role="button" aria-label="cell 4"></div>
+    <div class="cell" data-index="4" role="button" aria-label="cell 5"></div>
+    <div class="cell" data-index="5" role="button" aria-label="cell 6"></div>
+    <div class="cell" data-index="6" role="button" aria-label="cell 7"></div>
+    <div class="cell" data-index="7" role="button" aria-label="cell 8"></div>
+    <div class="cell" data-index="8" role="button" aria-label="cell 9"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="msg" id="message">Waiting...</div>
+  <div style="display:flex;gap:8px">
+    <button class="btn-secondary" id="undoBtn">Undo</button>
+    <button class="btn" id="resetBtn">Restart</button>
+  </div>
+</div>
+
+  </div>  <script>
+    // Game logic
+    const startBtn = document.getElementById('startBtn');
+    const startScreen = document.getElementById('startScreen');
+    const statusEl = document.getElementById('status');
+    const messageEl = document.getElementById('message');
+    const gridEl = document.getElementById('grid');
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const resetBtn = document.getElementById('resetBtn');
+    const undoBtn = document.getElementById('undoBtn');
+
+    let board = Array(9).fill(null);
+    let current = 'X'; // X starts
+    let running = false;
+    let history = [];
+
+    const WIN_LINES = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function createMarkElement(mark){
+      // Use inline SVG for crisp neon look
+      if(mark === 'X'){
+        return `\n          <svg class="mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+            <g stroke="${getComputedStyle(document.documentElement).getPropertyValue('--accent-x')}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M20 20L80 80" stroke-opacity="1"/>
+              <path d="M80 20L20 80" stroke-opacity="1"/>
+            </g>
+            <defs>
+              <filter id="glowX"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/></feMerge></filter>
+            </defs>
+          </svg>`;
+      } else {
+        return `\n          <svg class="mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+            <g stroke="${getComputedStyle(document.documentElement).getPropertyValue('--accent-o')}" stroke-width="10" fill="none">
+              <circle cx="50" cy="50" r="28" stroke-linecap="round"/>
+            </g>
+            <defs>
+              <filter id="glowO"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/></feMerge></filter>
+            </defs>
+          </svg>`;
+      }
+    }
+
+    // Place mark into cell element with neon coloring
+    function render(){
+      cells.forEach((cell,idx)=>{
+        cell.innerHTML='';
+        cell.classList.remove('x','o','disabled','win');
+        const val = board[idx];
+        if(val){
+          cell.classList.add(val.toLowerCase());
+          cell.innerHTML = createMarkElement(val);
+        }
+        if(!running) cell.classList.add('disabled');
+      });
+    }
+
+    function setMessage(text){ messageEl.textContent = text }
+
+    function checkWin(){
+      for(const line of WIN_LINES){
+        const [a,b,c] = line;
+        if(board[a] && board[a] === board[b] && board[a] === board[c]){
+          return {winner:board[a], line};
+        }
+      }
+      if(board.every(Boolean)) return {winner:'Draw'};
+      return null;
+    }
+
+    function highlightWin(line){
+      line.forEach(i=>cells[i].classList.add('win'));
+    }
+
+    // cell click handler
+    function onCellClick(e){
+      if(!running) return;
+      const idx = Number(e.currentTarget.dataset.index);
+      if(board[idx]) return; // occupied
+
+      history.push(board.slice());
+      board[idx] = current;
+      const result = checkWin();
+      if(result){
+        running = false;
+        if(result.winner === 'Draw'){
+          setMessage('It\'s a draw');
+          statusEl.textContent = 'Game over — Draw';
+        } else {
+          setMessage(result.winner + ' wins!');
+          statusEl.textContent = result.winner + ' is the winner';
+          highlightWin(result.line);
+        }
+      } else {
+        // switch player
+        current = current === 'X' ? 'O' : 'X';
+        setMessage(current + "'s turn");
+        statusEl.textContent = current + "'s turn";
+      }
+      render();
+    }
+
+    // attach listeners
+    cells.forEach(c=>c.addEventListener('click', onCellClick));
+
+    startBtn.addEventListener('click', ()=>{
+      startScreen.style.display = 'none';
+      running = true;
+      board = Array(9).fill(null);
+      current = 'X';
+      history = [];
+      setMessage("X's turn");
+      statusEl.textContent = 'Playing';
+      render();
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      board = Array(9).fill(null);
+      running = true;
+      current = 'X';
+      history = [];
+      setMessage("X's turn");
+      statusEl.textContent = 'Playing';
+      render();
+    });
+
+    undoBtn.addEventListener('click', ()=>{
+      if(history.length===0 || !running) return;
+      board = history.pop();
+      // restore current player
+      current = board.filter(Boolean).length % 2 === 0 ? 'X' : 'O';
+      setMessage(current + "'s turn");
+      statusEl.textContent = 'Playing';
+      render();
+    });
+
+    // initialize
+    render();
+    setMessage('Tap Start game to begin');
+
+    // keyboard accessibility for desktop
+    window.addEventListener('keydown', (e)=>{
+      if(!running) return;
+      const key = e.key;
+      if(key>='1' && key<='9'){
+        const idx = Number(key)-1;
+        cells[idx].click();
+      }
+    });
+  </script></body>
+</html>
